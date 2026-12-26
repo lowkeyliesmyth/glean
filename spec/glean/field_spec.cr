@@ -264,7 +264,7 @@ describe Glean::ValueField do
     end
     field.with_validator(Glean::Validators.min_length(-1))
 
-    expect_raises(ArgumentError, "min length must be positive") do
+    expect_raises(ArgumentError, "min length can't be negative") do
       field.accept
     end
 

@@ -27,7 +27,7 @@ module Glean
     # Negative values are considered a config error.
     def self.min_length(min : Int32) : Validator(String)
       errors = [] of String
-      errors << "min length must be positive" if min < 0
+      errors << "min length can't be negative" if min < 0
 
       Validator(String).new(errors) do |value|
         if grapheme_count(value) < min
@@ -41,11 +41,11 @@ module Glean
     # Negative values are considered a config error.
     def self.max_length(max : Int32) : Validator(String)
       errors = [] of String
-      errors << "max length must be positive" if max < 0
+      errors << "max length can't be negative" if max < 0
 
       Validator(String).new(errors) do |value|
         if grapheme_count(value) > max
-          ValidationError.new("input must be less than #{max} characters")
+          ValidationError.new("input can't exceed #{max} characters")
         end
       end
     end
@@ -55,9 +55,9 @@ module Glean
     # Negative values or min exceeding the max are considered config errors.
     def self.length(min : Int32, max : Int32) : Validator(String)
       errors = [] of String
-      errors << "min length must be positive" if min < 0
-      errors << "max length must be positive" if max < 0
-      errors << "min length must be less than max" if min > max
+      errors << "min length can't be negative" if min < 0
+      errors << "max length can't be negative" if max < 0
+      errors << "min length can't exceed max" if min > max
 
       Validator(String).new(errors) do |value|
         count = grapheme_count(value)
@@ -65,7 +65,7 @@ module Glean
         if count < min
           ValidationError.new("input must be at least #{min} characters")
         elsif count > max
-          ValidationError.new("input must be less than #{max} characters")
+          ValidationError.new("input can't exceed #{max} characters")
         end
       end
     end

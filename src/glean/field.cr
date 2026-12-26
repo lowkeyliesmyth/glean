@@ -18,13 +18,19 @@ module Glean
     # Report whether blank input can use a default.
     abstract def has_default? : Bool
 
-    # Reject the draft.
-    # Returns the current correction feedback message, if any exists.
+    # Returns the current correction feedback message, if any.
     abstract def rejection : ValidationError?
 
     # Validate and write the draft.
-    # Returns false for rejection, raises on execution failure
+    # Returns false if validation rejects the draft. Raise on execution failure.
     abstract def accept : Bool
+
+    # Return if navigation should skip this Field or not.
+    # Skipped Fields can still display content.
+    abstract def skippable? : Bool
+
+    # Return all config errors without validating the draft or reading the accessor.
+    abstract def config_errors : Array(String)
   end
 
   # Shared typed storage for `Field`'s holding values.
@@ -79,6 +85,16 @@ module Glean
     # Used to distinguish between an explicit `nil` vs default not being set.
     def has_default? : Bool
       @has_initial_value && @default_enabled
+    end
+
+    # Fields with a value require user input and thus can't be skipped.
+    def skippable? : Bool
+      false
+    end
+
+    # Return config errors in the order that validators were added.
+    def config_errors : Array(String)
+      @validators.flat_map(&.config_errors)
     end
 
     # Return the enabled default, or nil if no default is enabled
@@ -145,7 +161,7 @@ module Glean
     def accept : Bool
       return true if @accepted
 
-      errors = @validators.flat_map(&.config_errors)
+      errors = config_errors
       unless errors.empty?
         raise ArgumentError.new(errors.join("; "))
       end

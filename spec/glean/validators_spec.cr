@@ -117,7 +117,7 @@ describe Glean::Validators do
     it "reports negative min config-error before checking input" do
       validator = Glean::Validators.min_length(-1)
 
-      validator.config_errors.should eq(["min length must be positive"])
+      validator.config_errors.should eq(["min length can't be negative"])
 
       expect_raises(ArgumentError) { validator.call("") }
     end
@@ -141,13 +141,13 @@ describe Glean::Validators do
     it "rejects input above the max" do
       rejected = Glean::Validators.max_length(2).call("abc")
 
-      rejected.not_nil!.message.should eq("input must be less than 2 characters") # ameba:disable Lint/NotNil
+      rejected.not_nil!.message.should eq("input can't exceed 2 characters") # ameba:disable Lint/NotNil
     end
 
     it "reports negative max config-error before checking input" do
       validator = Glean::Validators.max_length(-1)
 
-      validator.config_errors.should eq(["max length must be positive"])
+      validator.config_errors.should eq(["max length can't be negative"])
 
       expect_raises(ArgumentError) { validator.call("") }
     end
@@ -180,15 +180,15 @@ describe Glean::Validators do
     it "rejects input outside the min-max range" do
       validator = Glean::Validators.length(1, 2)
 
-      validator.call("").not_nil!.message.should eq("input must be at least 1 characters")     # ameba:disable Lint/NotNil
-      validator.call("abc").not_nil!.message.should eq("input must be less than 2 characters") # ameba:disable Lint/NotNil
+      validator.call("").not_nil!.message.should eq("input must be at least 1 characters") # ameba:disable Lint/NotNil
+      validator.call("abc").not_nil!.message.should eq("input can't exceed 2 characters")  # ameba:disable Lint/NotNil
     end
 
     it "reports min > max config-error before checking input" do
       validator = Glean::Validators.length(3, 1)
 
       validator.config_errors.should eq([
-        "min length must be less than max",
+        "min length can't exceed max",
       ])
 
       expect_raises(ArgumentError) { validator.call("ab") }
