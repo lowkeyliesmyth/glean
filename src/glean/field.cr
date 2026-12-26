@@ -23,7 +23,7 @@ module Glean
     abstract def rejection : ValidationError?
 
     # Validate and write the draft.
-    # Returns flase for rejection, raises on execution failure
+    # Returns false for rejection, raises on execution failure
     abstract def accept : Bool
   end
 
