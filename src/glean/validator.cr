@@ -16,7 +16,7 @@ module Glean
       @config_errors = config_errors.to_a.dup
     end
 
-    # Return a new array of collected config_errors messages.
+    # Return a new array of collected `config_errors` messages.
     def config_errors : Array(String)
       @config_errors.dup
     end

@@ -16,6 +16,16 @@ module Glean
     end
   end
 
+  # Reports an unexpected exception from a validator failing to run for some reason.
+  # Retains the Field key and original exception.
+  class ValidationExecutionError < Exception
+    getter field_key : String
+
+    def initialize(@field_key : String, cause : Exception)
+      super("Could not validate Field #{@field_key.inspect}", cause)
+    end
+  end
+
   # Explains why a Field draft was rejected.
   #
   # Validators _return_ this value rather than raising it since it's intentionally not an exception.
