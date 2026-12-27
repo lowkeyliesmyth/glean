@@ -266,4 +266,140 @@ describe "Field binding failures" do
     state.should eq("Jake")
     writes.should eq(["Finn", "Jake"])
   end
+
+  it "preserves a successful acceptance when a reset getter fails" do
+    state = "initial"
+    writes = 0
+    checks = 0
+    failing = false
+    cause = Exception.new("getter failed")
+
+    getter = -> {
+      raise cause if failing
+      state
+    }
+
+    setter = ->(value : String) {
+      writes += 1
+      state = value
+      nil
+    }
+
+    field = BindingTestField(String).new("name", "")
+    field.bind(Glean::BoundAccessor(String).new(getter, setter))
+
+    field.with_validator do |_value|
+      checks += 1
+      nil
+    end
+
+    field.draft = "Finn"
+    field.accept.should be_true
+
+    failing = true
+
+    error = expect_raises(Glean::AccessorReadError) do
+      field.reset_for_run
+    end
+
+    error.field_key.should eq("name")
+    error.cause.should be(cause)
+
+    field.draft.should eq("Finn")
+    field.default_value.should eq("initial")
+    field.has_initial_value?.should be_true
+    field.has_default?.should be_true
+    field.rejection.should be_nil
+
+    field.accept.should be_true
+
+    checks.should eq(1)
+    writes.should eq(1)
+    state.should eq("Finn")
+
+    failing = false
+    field.reset_for_run
+
+    field.draft.should eq("Finn")
+    field.default_value.should eq("Finn")
+
+    field.accept.should be_true
+
+    checks.should eq(2)
+    writes.should eq(2)
+  end
+
+  it "preserves a successful acceptance when a replacement getter fails" do
+    state = "initial"
+    writes = 0
+    checks = 0
+
+    getter = -> { state }
+    setter = ->(value : String) {
+      writes += 1
+      state = value
+      nil
+    }
+
+    field = BindingTestField(String).new("name", "")
+    field.bind(Glean::BoundAccessor(String).new(getter, setter))
+    field.with_default_acceptance(false)
+
+    field.with_validator do |_value|
+      checks += 1
+      nil
+    end
+
+    field.draft = "Finn"
+    field.accept.should be_true
+
+    failing = true
+    cause = Exception.new("replacement getter failed")
+
+    replacement_getter = -> {
+      raise cause if failing
+      "replacement"
+    }
+
+    replacement_setter = ->(_value : String) { nil }
+
+    replacement = Glean::BoundAccessor(String).new(
+      replacement_getter,
+      replacement_setter
+    )
+
+    error = expect_raises(Glean::AccessorReadError) do
+      field.bind(replacement)
+    end
+
+    error.field_key.should eq("name")
+    error.cause.should be(cause)
+
+    field.draft.should eq("Finn")
+    field.has_initial_value?.should be_true
+    field.has_default?.should be_false
+    field.default_value.should be_nil
+    field.rejection.should be_nil
+
+    field.accept.should be_true
+
+    checks.should eq(1)
+    writes.should eq(1)
+
+    field.with_default_acceptance(true)
+    field.default_value.should eq("initial")
+
+    field.draft = "Jake"
+    field.accept.should be_true
+
+    state.should eq("Jake")
+    writes.should eq(2)
+    checks.should eq(2)
+
+    failing = false
+    field.bind(replacement)
+
+    field.draft.should eq("replacement")
+    field.default_value.should eq("replacement")
+  end
 end
