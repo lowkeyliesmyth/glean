@@ -35,4 +35,13 @@ module Glean
     def initialize(@message : String)
     end
   end
+
+  # Report an attempt to change a Field while it is accepting a draft.
+  class FieldStateError < Exception
+    getter field_key : String
+
+    def initialize(@field_key : String)
+      super("Field #{@field_key.inspect} is already accepting a draft.")
+    end
+  end
 end

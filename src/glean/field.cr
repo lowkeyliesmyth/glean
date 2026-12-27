@@ -44,7 +44,10 @@ module Glean
     @default_enabled : Bool = true
     @bound : Bool = false
     @validators : Array(Validator(T)) = [] of Validator(T)
+    # Has this draft already been successfully written
     @accepted : Bool = false
+    # Is validation or writing currently underway
+    @accepting : Bool = false
 
     getter draft : T
     getter rejection : ValidationError? = nil
@@ -69,6 +72,8 @@ module Glean
     # Change the draft to **value** without writing to the accessor.
     # Clears old feedback and lets another acceptance attempt try to run.
     def draft=(value : T) : T
+      ensure_not_accepting
+
       @draft = value
       @rejection = nil
       @accepted = false
@@ -107,6 +112,8 @@ module Glean
     # Enable or disable blank-input default acceptance.
     # Retains the initial value even when default acceptance is enabled.
     def with_default_acceptance(enabled : Bool) : self
+      ensure_not_accepting
+
       @default_enabled = enabled
       self
     end
@@ -114,6 +121,8 @@ module Glean
     # Load the value bound to **accessor** as both draft and explicit initial value.
     # A failed read leaves the existing Field state unmodified.
     def bind(accessor : BoundAccessor(T)) : self
+      ensure_not_accepting
+
       value = accessor.read(key)
 
       @accessor = accessor
@@ -130,6 +139,8 @@ module Glean
     #
     # A failed read leaves the existing Field state unmodified. Doesn't change the draft or default
     def reset_for_run : Nil
+      ensure_not_accepting
+
       value = @accessor.read(key)
 
       @draft = value
@@ -143,6 +154,8 @@ module Glean
     #
     # Validators run in the order added. The next acceptance try runs the full list again.
     def with_validator(validator : Validator(T)) : self
+      ensure_not_accepting
+
       @validators << validator
       @rejection = nil
       @accepted = false
@@ -154,13 +167,26 @@ module Glean
       with_validator(Validator(T).new(&validation))
     end
 
-    # Validate the draft a single time and write it.
+    # Validate and write the draft once.
     #
-    # Success is idempotent, so repeated calls after success do not trigger a re-validation or write.
-    # Rejection leaves both the draft and the accessor unchanged.
+    # Callbacks can inspect this Field but can't change it during the acceptance process.
+    # Success is idempotent, so repeated calls after success return true without another validation pass or write.
     def accept : Bool
+      ensure_not_accepting
       return true if @accepted
 
+      @accepting = true
+
+      begin
+        validate_and_commit
+      ensure
+        @accepting = false
+      end
+    end
+
+    # Run validators in order and stop at the first rejection.
+    # Mark the draft as accepted only after the accessor write is confirmed successful.
+    private def validate_and_commit : Bool
       errors = config_errors
       unless errors.empty?
         raise ArgumentError.new(errors.join("; "))
@@ -187,6 +213,11 @@ module Glean
       validator.call(@draft)
     rescue ex : Exception
       raise ValidationExecutionError.new(key, ex)
+    end
+
+    # Prevent callbacks from changing this Field during the acceptance process.
+    private def ensure_not_accepting : Nil
+      raise FieldStateError.new(key) if @accepting
     end
   end
 end
