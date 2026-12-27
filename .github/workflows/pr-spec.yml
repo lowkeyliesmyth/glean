@@ -3,7 +3,7 @@ name: PR Specs
 on:
   pull_request:
     branches:
-      - main
+      - master
     paths:
       - "src/**"
       - "spec/**"
@@ -12,7 +12,7 @@ on:
       - ".github/workflows/pr-spec.yml"
   push:
     branches:
-      - main
+      - master
     paths:
       - "src/**"
       - "spec/**"

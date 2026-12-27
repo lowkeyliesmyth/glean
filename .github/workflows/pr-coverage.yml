@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
+      - master
     paths:
       - "src/**"
       - "spec/**"
@@ -12,7 +12,7 @@ on:
       - "shard.lock"
   pull_request:
     branches:
-      - main
+      - master
     paths:
       - "src/**"
       - "spec/**"

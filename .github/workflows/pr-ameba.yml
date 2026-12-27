@@ -3,7 +3,7 @@ name: PR Ameba
 on:
   pull_request:
     branches:
-      - main
+      - master
     paths:
       - "src/**"
       - "spec/**"
@@ -15,7 +15,7 @@ on:
   # Running on main writes the cache to the `refs/heads/main` scope, which every PR is allowed to restore from.
   push:
     branches:
-      - main
+      - master
     paths:
       - "src/**"
       - "spec/**"
